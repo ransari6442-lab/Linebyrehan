@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LINEBYREHAN — Live Battlefield Face-Off</title>
+  <style>
+    :root {
+      --gold: #f59e0b;
+      --gold-glow: rgba(245, 158, 11, 0.55);
+      --saffron: #ff9933;
+      --india-green: #138808;
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.55);
+      --dark-bg: #0b0d10;
+      --panel: rgba(12, 16, 22, 0.82);
+      --border: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--dark-bg);
+      color: #fff;
+      user-select: none;
+    }
+
+    canvas#battlefield {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      backdrop-filter: blur(10px);
+      padding: 6px 14px 6px 6px;
+      border-radius: 999px;
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.22);
+    }
+
+    .brand-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f59e0b, #b91c1c);
+      border: 2px solid #ffd54f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      color: #fff;
+      box-shadow: 0 0 12px var(--gold-glow);
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: #ffd54f;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 10px;
+      color: #cbd5e1;
+      letter-spacing: 0.4px;
+    }
+
+    .score-board {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 7px 14px;
+      border-radius: 14px;
+      font-size: 12px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .side-stat {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .side-stat.right {
+      text-align: right;
+    }
+
+    .side-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .side-label.india { color: var(--saffron); }
+    .side-label.enemy { color: #f87171; }
+
+    .side-count {
+      font-size: 16px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vs-pill {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      letter-spacing: 0.8px;
+    }
+
+    .tug-bar-wrap {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      height: 8px;
+      background: rgba(239, 68, 68, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .tug-bar-fill {
+      height: 100%;
+      width: 18%;
+      background: linear-gradient(90deg, #ff9933, #ffd54f, #138808);
+      box-shadow: 0 0 12px var(--gold-glow);
+      transition: width 0.5s ease;
+    }
+
+    /* Bottom Search Dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 560px);
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-box {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      background: rgba(10, 14, 20, 0.9);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 999px;
+      padding: 6px 6px 6px 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(245, 158, 11, 0.18);
+    }
+
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 14px;
+      min-width: 0;
+    }
+
+    .search-box input::placeholder {
+      color: #94a3b8;
+    }
+
+    .search-btn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #0b0d10;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .search-btn:hover {
+      transform: scale(1.03);
+      box-shadow: 0 0 18px var(--gold-glow);
+    }
+
+    .quick-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .chip {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .chip:hover {
+      border-color: var(--gold);
+      color: #ffd54f;
+    }
+
+    .admin-btn {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      font-weight: 700;
+    }
+
+    .admin-btn:hover {
+      background: rgba(239, 68, 68, 0.35);
+      color: #fff;
+    }
+
+    /* Holographic ID Card Modal */
+    .id-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 8, 12, 0.52);
+      backdrop-filter: blur(4px);
+      padding: 16px;
+    }
+
+    .id-overlay.show {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .holo-card {
+      width: min(92vw, 370px);
+      background: linear-gradient(155deg, rgba(16, 22, 32, 0.96), rgba(32, 18, 12, 0.95));
+      border: 1.5px solid rgba(245, 158, 11, 0.8);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 0 40px rgba(245, 158, 11, 0.32), inset 0 0 24px rgba(245, 158, 11, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .holo-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #ff9933, #ffffff, #138808);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffd54f;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .card-id {
+      font-size: 12px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    .card-user {
+      text-align: center;
+      padding: 12px 0;
+      border-top: 1px dashed rgba(255, 255, 255, 0.14);
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+    }
+
+    .card-user .rank {
+      font-size: 11px;
+      color: #4ade80;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      margin-bottom: 4px;
+    }
+
+    .card-user h2 {
+      font-size: 24px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 18px var(--gold-glow);
+      word-break: break-word;
+    }
+
+    .card-user .unit {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .card-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 16px;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 4px;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 13px;
+      color: #ffd54f;
+      margin-top: 2px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary, .btn-secondary {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #0b0d10;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Admin Modal */
+    .admin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      padding: 16px;
+    }
+
+    .admin-overlay.show { display: flex; }
+
+    .admin-panel {
+      width: min(94vw, 440px);
+      background: #111827;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    }
+
+    .admin-panel h3 {
+      font-size: 16px;
+      color: #ffd54f;
+      margin-bottom: 6px;
+    }
+
+    .admin-panel p {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .admin-panel textarea {
+      width: 100%;
+      height: 110px;
+      background: #0b0f19;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      color: #fff;
+      padding: 10px;
+      font-size: 13px;
+      resize: none;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .admin-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .toast {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--gold);
+      color: #ffd54f;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.show { display: block; }
+
+    @media (max-width: 600px) {
+      .side-count { font-size: 14px; }
+      .score-board { padding: 6px 10px; gap: 10px; }
+      .brand-text span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="battlefield"></canvas>
+
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="hud-row">
+      <div class="brand-badge">
+        <div class="brand-avatar">LR</div>
+        <div class="brand-text">
+          <strong>LINEBYREHAN</strong>
+          <span>@linebyrehan • Live Face-Off</span>
+        </div>
+      </div>
+
+      <div class="score-board">
+        <div class="side-stat">
+          <span class="side-label india">🇮🇳 Our Army</span>
+          <span class="side-count" id="indiaCount">88,420</span>
+        </div>
+        <div class="vs-pill">VS</div>
+        <div class="side-stat right">
+          <span class="side-label enemy">🇨🇳 🇵🇰 Enemy Force</span>
+          <span class="side-count">5,00,000</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tug-bar-wrap">
+      <div class="tug-bar-fill" id="tugFill"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Bottom Search Dock -->
+  <div class="bottom-dock">
+    <div class="search-box">
+      <input type="text" id="usernameInput" placeholder="Apna Instagram @username search karo..." autocomplete="off" />
+      <button class="search-btn" id="findBtn">FIND SOLDIER</button>
+    </div>
+    <div class="quick-row">
+      <button class="chip" data-user="@rahul_x">@rahul_x</button>
+      <button class="chip" data-user="@ankit_op">@ankit_op</button>
+      <button class="chip" data-user="@vikram_yt">@vikram_yt</button>
+      <button class="chip admin-btn" id="openAdmin">⚙ Admin / Live Add</button>
+    </div>
+  </div>
+
+  <!-- Holographic Military ID Card -->
+  <div class="id-overlay" id="idOverlay">
+    <div class="holo-card">
+      <div class="card-top">
+        <span class="card-badge">INDIAN ARMY • @LINEBYREHAN</span>
+        <span class="card-id" id="cardSerial">#88420</span>
+      </div>
+      <div class="card-user">
+        <div class="rank">● ACTIVE ON FRONTLINE</div>
+        <h2 id="cardUsername">@rahul_x</h2>
+        <div class="unit" id="cardUnit">Comment Squad • Border Sector 07</div>
+      </div>
+      <div class="card-stats">
+        <div class="stat-box">
+          <span>STATUS</span>
+          <strong>SALUTING</strong>
+        </div>
+        <div class="stat-box">
+          <span>MISSION</span>
+          <strong>1M ARMY</strong>
+        </div>
+        <div class="stat-box">
+          <span>SIDE</span>
+          <strong>INDIA 🇮🇳</strong>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-primary" id="storyBtn">Screenshot Story</button>
+        <button class="btn-secondary" id="closeCard">Back to Camp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Panel -->
+  <div class="admin-overlay" id="adminOverlay">
+    <div class="admin-panel">
+      <h3>⚙ Admin: Bulk Add Soldiers</h3>
+      <p>Har line me ek Instagram username paste karein (Followers / Comments). Ye turant camp me jud jayenge aur browser me save rahenge.</p>
+      <textarea id="bulkInput" placeholder="@rohit_07&#10;@aman_boss&#10;@priya_99"></textarea>
+      <div class="admin-row">
+        <label><input type="checkbox" id="autoSpawnToggle" /> Auto-Spawn Live Simulation (Recording mode)</label>
+      </div>
+      <div class="card-actions">
+        <button class="btn-primary" id="bulkAddBtn">Add Soldiers</button>
+        <button class="btn-secondary" id="closeAdmin">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('battlefield');
+    const ctx = canvas.getContext('2d');
+
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      initScene();
+    });
+
+    // Data state (persisted in localStorage; ready to swap with Supabase)
+    const BASE_INDIA_COUNT = 88420;
+    let savedUsers = JSON.parse(localStorage.getItem('lbr_soldiers') || 'null') || [
+      { username: '@rahul_x', source: 'Comment Squad', num: 88418 },
+      { username: '@ankit_op', source: 'Follow Squad', num: 88419 },
+      { username: '@vikram_yt', source: 'Comment Squad', num: 88420 }
+    ];
+
+    function updateHUD() {
+      const total = Math.max(BASE_INDIA_COUNT, BASE_INDIA_COUNT + Math.max(0, savedUsers.length - 3));
+      document.getElementById('indiaCount').textContent = total.toLocaleString('en-IN');
+      const pct = Math.min(82, Math.max(10, (total / 500000) * 100));
+      document.getElementById('tugFill').style.width = pct.toFixed(2) + '%';
+    }
+    updateHUD();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // Scene entities
+    let particles = [];
+    let indiaSoldiers = [];
+    let enemySoldiers = [];
+    let spotlightTarget = null; // Active searched soldier
+    let spotlightPhase = 'none'; // none | lock | sprint | salute
+    let phaseTimer = 0;
+
+    const ACTIVITIES = ['patrol', 'pushups', 'binoculars', 'salute', 'jog', 'idle'];
+
+    function createSoldier(side, index) {
+      const isIndia = side === 'india';
+      const horizonY = H * 0.48;
+      const groundBottom = H * 0.88;
+      const y = horizonY + Math.pow(Math.random(), 0.9) * (groundBottom - horizonY);
+      const xMin = isIndia ? W * 0.04 : W * 0.56;
+      const xMax = isIndia ? W * 0.44 : W * 0.96;
+      const x = xMin + Math.random() * (xMax - xMin);
+      const faction = isIndia ? 'india' : (Math.random() < 0.55 ? 'china' : 'pakistan');
+      const nameObj = isIndia && index < savedUsers.length ? savedUsers[index] : null;
+
+      return {
+        side,
+        faction,
+        x,
+        y,
+        homeX: x,
+        homeY: y,
+        vx: (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.35),
+        dir: isIndia ? 1 : -1,
+        activity: ACTIVITIES[Math.floor(Math.random() * ACTIVITIES.length)],
+        actTimer: 120 + Math.random() * 260,
+        phase: Math.random() * Math.PI * 2,
+        username: nameObj ? nameObj.username : null,
+        num: nameObj ? nameObj.num : (88000 + Math.floor(Math.random() * 420)),
+        source: nameObj ? nameObj.source : 'Comment Squad',
+        isHero: false
+      };
+    }
+
+    function initScene() {
+      indiaSoldiers = [];
+      enemySoldiers = [];
+      particles = [];
+      for (let i = 0; i < 42; i++) indiaSoldiers.push(createSoldier('india', i));
+      for (let i = 0; i < 54; i++) enemySoldiers.push(createSoldier('enemy', i));
+      for (let i = 0; i < 55; i++) {
+        particles.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 1 + Math.random() * 2.2,
+          vx: 0.2 + Math.random() * 0.5,
+          vy: -0.15 - Math.random() * 0.25,
+          alpha: 0.15 + Math.random() * 0.45,
+          ember: Math.random() < 0.25
+        });
+      }
+    }
+    initScene();
+
+    // Draw background sky, mountains, camps, flags, watchtowers
+    function drawEnvironment(time) {
+      // Sky gradient (golden-hour dusk)
+      const sky = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+      sky.addColorStop(0, '#0f172a');
+      sky.addColorStop(0.45, '#3b2421');
+      sky.addColorStop(0.78, '#9a4f23');
+      sky.addColorStop(1, '#d97706');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H * 0.55);
+
+      // Sun glow in center horizon
+      const sunX = W * 0.5;
+      const sunY = H * 0.43;
+      const sunGrad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, W * 0.35);
+      sunGrad.addColorStop(0, 'rgba(255, 224, 130, 0.9)');
+      sunGrad.addColorStop(0.2, 'rgba(245, 158, 11, 0.35)');
+      sunGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, W, H * 0.65);
+
+      // Distant mountains
+      ctx.fillStyle = '#271e1e';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.48);
+      for (let x = 0; x <= W; x += W / 12) {
+        const hOff = Math.sin(x * 0.008) * 32 + Math.cos(x * 0.019) * 18;
+        ctx.lineTo(x, H * 0.41 + hOff);
+      }
+      ctx.lineTo(W, H * 0.52);
+      ctx.lineTo(0, H * 0.52);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ground
+      const ground = ctx.createLinearGradient(0, H * 0.45, 0, H);
+      ground.addColorStop(0, '#5c3d28');
+      ground.addColorStop(0.45, '#3b281c');
+      ground.addColorStop(1, '#1a120d');
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, H * 0.45, W, H * 0.55);
+
+      // Volumetric sunlight rays
+      ctx.save();
+      ctx.globalAlpha = 0.06;
+      ctx.fillStyle = '#fde68a';
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(sunX + i * 25, sunY);
+        ctx.lineTo(sunX + i * 190 - 80, H);
+        ctx.lineTo(sunX + i * 190 + 40, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Border barbed-wire line down center
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5, H * 0.46);
+      ctx.lineTo(W * 0.5, H);
+      ctx.stroke();
+      for (let y = H * 0.48; y < H; y += 36) {
+        const s = 0.5 + ((y - H * 0.46) / (H * 0.54)) * 0.9;
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(W * 0.5 - 2 * s, y - 14 * s, 4 * s, 18 * s);
+      }
+      ctx.restore();
+
+      // Tents (India left, China/Pak right)
+      drawTent(W * 0.14, H * 0.50, '#4d5d3b', 1);
+      drawTent(W * 0.28, H * 0.49, '#445234', 0.85);
+      drawTent(W * 0.72, H * 0.49, '#3d4039', 0.85);
+      drawTent(W * 0.86, H * 0.50, '#273a2f', 1);
+
+      // Watchtowers with sweeping searchlights
+      drawWatchtower(W * 0.08, H * 0.49, 'rgba(255, 214, 102, 0.16)', Math.sin(time * 0.0012) * 0.35 + 0.45);
+      drawWatchtower(W * 0.92, H * 0.49, 'rgba(239, 68, 68, 0.18)', Math.sin(time * 0.0014 + 2) * 0.35 - 2.6);
+
+      // Flags
+      drawFlag(W * 0.21, H * 0.51, 'india', time);
+      drawFlag(W * 0.77, H * 0.51, 'china', time);
+      drawFlag(W * 0.83, H * 0.52, 'pakistan', time);
+    }
+
+    function drawTent(x, y, color, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(-42, 16);
+      ctx.lineTo(-18, -18);
+      ctx.lineTo(18, -18);
+      ctx.lineTo(42, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.moveTo(-10, 16);
+      ctx.lineTo(0, -4);
+      ctx.lineTo(10, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawWatchtower(x, y, beamColor, angle) {
+      ctx.save();
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y + 10);
+      ctx.lineTo(x - 7, y - 55);
+      ctx.moveTo(x + 12, y + 10);
+      ctx.lineTo(x + 7, y - 55);
+      ctx.stroke();
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(x - 13, y - 66, 26, 12);
+
+      // Searchlight beam
+      ctx.fillStyle = beamColor;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 60);
+      ctx.lineTo(x + Math.cos(angle - 0.16) * 320, y - 60 + Math.sin(angle - 0.16) * 320);
+      ctx.lineTo(x + Math.cos(angle + 0.16) * 320, y - 60 + Math.sin(angle + 0.16) * 320);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawFlag(x, y, type, time) {
+      ctx.save();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 20);
+      ctx.lineTo(x, y - 72);
+      ctx.stroke();
+
+      const wave = Math.sin(time * 0.006 + x) * 4;
+      const fw = 42, fh = 26;
+      const fy = y - 72;
+
+      if (type === 'india') {
+        ctx.fillStyle = '#ff9933';
+        ctx.fillRect(x, fy, fw, fh / 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, fy + fh / 3, fw, fh / 3);
+        ctx.fillStyle = '#138808';
+        ctx.fillRect(x, fy + (2 * fh) / 3, fw, fh / 3);
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(x + fw / 2, fy + fh / 2, 3.5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (type === 'china') {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x - fw, fy + wave * 0.25, fw, fh);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(x - fw + 10, fy + 8 + wave * 0.25, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(x - fw, fy - wave * 0.2, fw, fh);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x - fw, fy - wave * 0.2, 10, fh);
+        ctx.beginPath();
+        ctx.arc(x - 16, fy + 13 - wave * 0.2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Articulated soldier renderer
+    function drawSoldier(s, time) {
+      const depth = Math.max(0.45, Math.min(1.55, (s.y - H * 0.44) / (H * 0.42)));
+      const scale = s.isHero ? 1.85 : depth * 1.05;
+      const t = time * 0.008 + s.phase;
+
+      ctx.save();
+      ctx.translate(s.x, s.y);
+
+      // Spotlight beam for active hero
+      if (s.isHero && spotlightTarget === s) {
+        const beam = ctx.createRadialGradient(0, -40, 8, 0, -10, 95);
+        beam.addColorStop(0, 'rgba(255, 224, 130, 0.52)');
+        beam.addColorStop(1, 'rgba(255, 224, 130, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.arc(0, -18, 95, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 11 * scale, 4 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Uniform colors
+      let bodyColor = '#4b5c37'; // India olive
+      let helmetColor = '#3f4f2f';
+      let rimColor = '#fbbf24';
+      if (s.faction === 'china') {
+        bodyColor = '#4b5563';
+        helmetColor = '#374151';
+        rimColor = '#ef4444';
+      } else if (s.faction === 'pakistan') {
+        bodyColor = '#1e3a2f';
+        helmetColor = '#14532d';
+        rimColor = '#4ade80';
+      }
+
+      ctx.scale(scale * (s.dir >= 0 ? 1 : -1), scale);
+
+      if (s.activity === 'pushups' && !s.isHero) {
+        const bob = Math.abs(Math.sin(t * 1.2)) * 4;
+        ctx.fillStyle = bodyColor;
+        ctx.fillRect(-14, -7 - bob, 24, 6);
+        ctx.fillStyle = helmetColor;
+        ctx.beginPath();
+        ctx.arc(12, -8 - bob, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = bodyColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(8, -4 - bob);
+        ctx.lineTo(10, 1);
+        ctx.stroke();
+      } else {
+        const isMoving = s.activity === 'patrol' || s.activity === 'jog' || (s.isHero && spotlightPhase === 'sprint');
+        const speed = s.isHero && spotlightPhase === 'sprint' ? 2.4 : (s.activity === 'jog' ? 1.8 : 1.0);
+        const legSwing = isMoving ? Math.sin(t * speed) * 7 : 0;
+
+        // Legs
+        ctx.strokeStyle = '#1f2937';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-2, -12);
+        ctx.lineTo(-2 + legSwing, 0);
+        ctx.moveTo(3, -12);
+        ctx.lineTo(3 - legSwing, 0);
+        ctx.stroke();
+
+        // Torso
+        ctx.fillStyle = bodyColor;
+        ctx.fillRect(-6, -28, 12, 17);
+
+        // Rim highlight
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = s.isHero ? 0.9 : 0.45;
+        ctx.beginPath();
+        ctx.moveTo(6, -28);
+        ctx.lineTo(6, -11);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Arms
+        ctx.strokeStyle = bodyColor;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        if (s.activity === 'salute' || (s.isHero && spotlightPhase === 'salute')) {
+          ctx.moveTo(4, -25);
+          ctx.lineTo(11, -30);
+          ctx.lineTo(5, -35);
+        } else if (s.activity === 'binoculars') {
+          ctx.moveTo(4, -25);
+          ctx.lineTo(10, -32);
+        } else {
+          ctx.moveTo(0, -25);
+          ctx.lineTo(-legSwing * 0.7, -14);
+        }
+        ctx.stroke();
+
+        // Head & Helmet
+        ctx.fillStyle = '#d6a47d';
+        ctx.beginPath();
+        ctx.arc(0, -33, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = helmetColor;
+        ctx.beginPath();
+        ctx.arc(0, -35, 5.8, Math.PI, 0);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Username tag for hero
+      if (s.isHero && s.username) {
+        ctx.save();
+        ctx.font = '800 13px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        const tw = ctx.measureText(s.username).width + 18;
+        ctx.fillStyle = 'rgba(10,14,20,0.9)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(s.x - tw / 2, s.y - 102, tw, 24, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffd54f';
+        ctx.fillText(s.username, s.x, s.y - 86);
+        ctx.restore();
+      }
+    }
+
+    function updateSoldiers() {
+      const all = [...indiaSoldiers, ...enemySoldiers];
+      for (const s of all) {
+        if (s.isHero && spotlightTarget === s) {
+          if (spotlightPhase === 'sprint') {
+            const tx = W * 0.5;
+            const ty = H * 0.76;
+            const dx = tx - s.x;
+            const dy = ty - s.y;
+            const dist = Math.hypot(dx, dy);
+            s.dir = dx >= 0 ? 1 : -1;
+            if (dist < 10) {
+              spotlightPhase = 'salute';
+              s.activity = 'salute';
+              s.dir = 1;
+              phaseTimer = 0;
+              openIDCard(s);
+            } else {
+              s.x += (dx / dist) * 6.2;
+              s.y += (dy / dist) * 6.2;
+            }
+          }
+          continue;
+        }
+
+        s.actTimer--;
+        if (s.actTimer <= 0) {
+          s.activity = ACTIVITIES[Math.floor(Math.random() * ACTIVITIES.length)];
+          s.actTimer = 140 + Math.random() * 260;
+          s.vx = (Math.random() < 0.5 ? -1 : 1) * (s.activity === 'jog' ? 0.95 : 0.35);
+        }
+
+        if (s.activity === 'patrol' || s.activity === 'jog') {
+          s.x += s.vx;
+          s.dir = s.vx >= 0 ? 1 : -1;
+          const minX = s.side === 'india' ? W * 0.04 : W * 0.55;
+          const maxX = s.side === 'india' ? W * 0.46 : W * 0.96;
+          if (s.x < minX || s.x > maxX) s.vx *= -1;
+        }
+      }
+    }
+
+    function drawParticles() {
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x > W) p.x = 0;
+        if (p.y < 0) p.y = H;
+        ctx.fillStyle = p.ember
+          ? `rgba(251, 146, 60, ${p.alpha})`
+          : `rgba(255, 237, 213, ${p.alpha * 0.4})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function loop(time) {
+      drawEnvironment(time);
+      updateSoldiers();
+
+      const sorted = [...indiaSoldiers, ...enemySoldiers].sort((a, b) => a.y - b.y);
+      for (const s of sorted) drawSoldier(s, time);
+
+      drawParticles();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // Search & Hero Sprint Trigger
+    function triggerSearch(rawName) {
+      let clean = rawName.trim();
+      if (!clean) return;
+      if (!clean.startsWith('@')) clean = '@' + clean;
+
+      // Reset previous hero
+      if (spotlightTarget) {
+        spotlightTarget.isHero = false;
+        spotlightTarget.x = spotlightTarget.homeX;
+        spotlightTarget.y = spotlightTarget.homeY;
+        spotlightTarget = null;
+      }
+
+      let found = savedUsers.find(u => u.username.toLowerCase() === clean.toLowerCase());
+      if (!found) {
+        const nextNum = BASE_INDIA_COUNT + savedUsers.length + 1;
+        found = { username: clean, source: 'Comment Squad', num: nextNum };
+        savedUsers.push(found);
+        localStorage.setItem('lbr_soldiers', JSON.stringify(savedUsers));
+        updateHUD();
+        showToast(`${clean} Indian Army me jud gaya! 🇮🇳`);
+      }
+
+      const hero = indiaSoldiers[Math.floor(Math.random() * indiaSoldiers.length)];
+      hero.isHero = true;
+      hero.username = found.username;
+      hero.num = found.num;
+      hero.source = found.source;
+      spotlightTarget = hero;
+      spotlightPhase = 'sprint';
+    }
+
+    function openIDCard(s) {
+      document.getElementById('cardUsername').textContent = s.username;
+      document.getElementById('cardSerial').textContent = '#' + s.num;
+      document.getElementById('cardUnit').textContent = `${s.source} • Border Sector 07`;
+      document.getElementById('idOverlay').classList.add('show');
+    }
+
+    document.getElementById('findBtn').addEventListener('click', () => {
+      triggerSearch(document.getElementById('usernameInput').value);
+    });
+    document.getElementById('usernameInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') triggerSearch(e.target.value);
+    });
+    document.querySelectorAll('.chip[data-user]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('usernameInput').value = btn.dataset.user;
+        triggerSearch(btn.dataset.user);
+      });
+    });
+
+    document.getElementById('closeCard').addEventListener('click', () => {
+      document.getElementById('idOverlay').classList.remove('show');
+      if (spotlightTarget) {
+        spotlightTarget.isHero = false;
+        spotlightTarget.x = spotlightTarget.homeX;
+        spotlightTarget.y = spotlightTarget.homeY;
+        spotlightTarget = null;
+        spotlightPhase = 'none';
+      }
+    });
+
+    document.getElementById('storyBtn').addEventListener('click', () => {
+      showToast('Screenshot lein aur @linebyrehan ko Story me tag karein!');
+    });
+
+    // Admin Modal
+    document.getElementById('openAdmin').addEventListener('click', () => {
+      document.getElementById('adminOverlay').classList.add('show');
+    });
+    document.getElementById('closeAdmin').addEventListener('click', () => {
+      document.getElementById('adminOverlay').classList.remove('show');
+    });
+    document.getElementById('bulkAddBtn').addEventListener('click', () => {
+      const lines = document.getElementById('bulkInput').value.split('\n').map(l => l.trim()).filter(Boolean);
+      let added = 0;
+      for (let name of lines) {
+        if (!name.startsWith('@')) name = '@' + name;
+        if (!savedUsers.some(u => u.username.toLowerCase() === name.toLowerCase())) {
+          savedUsers.push({
+            username: name,
+            source: 'Follow/Comment Squad',
+            num: BASE_INDIA_COUNT + savedUsers.length + 1
+          });
+          added++;
+        }
+      }
+      localStorage.setItem('lbr_soldiers', JSON.stringify(savedUsers));
+      updateHUD();
+      document.getElementById('bulkInput').value = '';
+      document.getElementById('adminOverlay').classList.remove('show');
+      showToast(`${added} naye Indian Soldiers jud gaye!`);
+    });
+
+    // Optional live auto-spawn simulation for screen recording
+    let simInterval = null;
+    document.getElementById('autoSpawnToggle').addEventListener('change', e => {
+      if (e.target.checked) {
+        simInterval = setInterval(() => {
+          const fake = `@fighter_${Math.floor(100 + Math.random() * 899)}`;
+          savedUsers.push({ username: fake, source: 'Live Stream', num: BASE_INDIA_COUNT + savedUsers.length + 1 });
+          updateHUD();
+          showToast(`+1 Soldier Joined: ${fake}`);
+        }, 2500);
+      } else {
+        clearInterval(simInterval);
+      }
+    });
+  </script>
+</body>
+</html>
