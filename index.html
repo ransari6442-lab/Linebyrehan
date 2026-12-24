@@ -256,16 +256,12 @@
       color: #ffd54f;
     }
 
+    /* Discrete lock icon for Admin */
     .admin-btn {
-      background: rgba(239, 68, 68, 0.18);
-      border: 1px solid rgba(239, 68, 68, 0.55);
-      color: #fca5a5;
-      font-weight: 700;
-    }
-
-    .admin-btn:hover {
-      background: rgba(239, 68, 68, 0.35);
-      color: #fff;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+      padding: 4px 8px;
     }
 
     /* Holographic ID Card Modal */
@@ -550,7 +546,7 @@
       <button class="chip" data-user="@rahul_x">@rahul_x</button>
       <button class="chip" data-user="@ankit_op">@ankit_op</button>
       <button class="chip" data-user="@vikram_yt">@vikram_yt</button>
-      <button class="chip admin-btn" id="openAdmin">⚙ Admin / Live Add</button>
+      <button class="chip admin-btn" id="openAdmin" title="Admin">🔒</button>
     </div>
   </div>
 
@@ -587,11 +583,11 @@
     </div>
   </div>
 
-  <!-- Admin Panel -->
+  <!-- Admin Panel (Password Protected) -->
   <div class="admin-overlay" id="adminOverlay">
     <div class="admin-panel">
       <h3>⚙ Admin: Bulk Add Soldiers</h3>
-      <p>Har line me ek Instagram username paste karein (Followers / Comments). Ye turant camp me jud jayenge aur browser me save rahenge.</p>
+      <p>Har line me ek Instagram username paste karein (Followers / Comments). Ye turant aapke camp me jud jayenge.</p>
       <textarea id="bulkInput" placeholder="@rohit_07&#10;@aman_boss&#10;@priya_99"></textarea>
       <div class="admin-row">
         <label><input type="checkbox" id="autoSpawnToggle" /> Auto-Spawn Live Simulation (Recording mode)</label>
@@ -604,6 +600,9 @@
   </div>
 
   <script>
+    // Admin password (yahan se badal sakte hain)
+    const ADMIN_PASSWORD = "rehan786";
+
     const canvas = document.getElementById('battlefield');
     const ctx = canvas.getContext('2d');
 
@@ -615,7 +614,7 @@
       initScene();
     });
 
-    // Data state (persisted in localStorage; ready to swap with Supabase)
+    // Data state (persisted in localStorage)
     const BASE_INDIA_COUNT = 88420;
     let savedUsers = JSON.parse(localStorage.getItem('lbr_soldiers') || 'null') || [
       { username: '@rahul_x', source: 'Comment Squad', num: 88418 },
@@ -643,10 +642,8 @@
     let particles = [];
     let indiaSoldiers = [];
     let enemySoldiers = [];
-    let spotlightTarget = null; // Active searched soldier
-    let spotlightPhase = 'none'; // none | lock | sprint | salute
-    let phaseTimer = 0;
-
+    let spotlightTarget = null;
+    let spotlightPhase = 'none';
     const ACTIVITIES = ['patrol', 'pushups', 'binoculars', 'salute', 'jog', 'idle'];
 
     function createSoldier(side, index) {
@@ -699,9 +696,7 @@
     }
     initScene();
 
-    // Draw background sky, mountains, camps, flags, watchtowers
     function drawEnvironment(time) {
-      // Sky gradient (golden-hour dusk)
       const sky = ctx.createLinearGradient(0, 0, 0, H * 0.55);
       sky.addColorStop(0, '#0f172a');
       sky.addColorStop(0.45, '#3b2421');
@@ -710,7 +705,6 @@
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H * 0.55);
 
-      // Sun glow in center horizon
       const sunX = W * 0.5;
       const sunY = H * 0.43;
       const sunGrad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, W * 0.35);
@@ -720,7 +714,6 @@
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, W, H * 0.65);
 
-      // Distant mountains
       ctx.fillStyle = '#271e1e';
       ctx.beginPath();
       ctx.moveTo(0, H * 0.48);
@@ -733,7 +726,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Ground
       const ground = ctx.createLinearGradient(0, H * 0.45, 0, H);
       ground.addColorStop(0, '#5c3d28');
       ground.addColorStop(0.45, '#3b281c');
@@ -741,7 +733,6 @@
       ctx.fillStyle = ground;
       ctx.fillRect(0, H * 0.45, W, H * 0.55);
 
-      // Volumetric sunlight rays
       ctx.save();
       ctx.globalAlpha = 0.06;
       ctx.fillStyle = '#fde68a';
@@ -755,7 +746,6 @@
       }
       ctx.restore();
 
-      // Border barbed-wire line down center
       ctx.save();
       ctx.strokeStyle = 'rgba(255,255,255,0.22)';
       ctx.lineWidth = 2;
@@ -770,17 +760,14 @@
       }
       ctx.restore();
 
-      // Tents (India left, China/Pak right)
       drawTent(W * 0.14, H * 0.50, '#4d5d3b', 1);
       drawTent(W * 0.28, H * 0.49, '#445234', 0.85);
       drawTent(W * 0.72, H * 0.49, '#3d4039', 0.85);
       drawTent(W * 0.86, H * 0.50, '#273a2f', 1);
 
-      // Watchtowers with sweeping searchlights
       drawWatchtower(W * 0.08, H * 0.49, 'rgba(255, 214, 102, 0.16)', Math.sin(time * 0.0012) * 0.35 + 0.45);
       drawWatchtower(W * 0.92, H * 0.49, 'rgba(239, 68, 68, 0.18)', Math.sin(time * 0.0014 + 2) * 0.35 - 2.6);
 
-      // Flags
       drawFlag(W * 0.21, H * 0.51, 'india', time);
       drawFlag(W * 0.77, H * 0.51, 'china', time);
       drawFlag(W * 0.83, H * 0.52, 'pakistan', time);
@@ -821,7 +808,6 @@
       ctx.fillStyle = '#292524';
       ctx.fillRect(x - 13, y - 66, 26, 12);
 
-      // Searchlight beam
       ctx.fillStyle = beamColor;
       ctx.beginPath();
       ctx.moveTo(x, y - 60);
@@ -876,7 +862,6 @@
       ctx.restore();
     }
 
-    // Articulated soldier renderer
     function drawSoldier(s, time) {
       const depth = Math.max(0.45, Math.min(1.55, (s.y - H * 0.44) / (H * 0.42)));
       const scale = s.isHero ? 1.85 : depth * 1.05;
@@ -885,7 +870,6 @@
       ctx.save();
       ctx.translate(s.x, s.y);
 
-      // Spotlight beam for active hero
       if (s.isHero && spotlightTarget === s) {
         const beam = ctx.createRadialGradient(0, -40, 8, 0, -10, 95);
         beam.addColorStop(0, 'rgba(255, 224, 130, 0.52)');
@@ -896,14 +880,12 @@
         ctx.fill();
       }
 
-      // Ground shadow
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.beginPath();
       ctx.ellipse(0, 2, 11 * scale, 4 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Uniform colors
-      let bodyColor = '#4b5c37'; // India olive
+      let bodyColor = '#4b5c37';
       let helmetColor = '#3f4f2f';
       let rimColor = '#fbbf24';
       if (s.faction === 'china') {
@@ -937,7 +919,6 @@
         const speed = s.isHero && spotlightPhase === 'sprint' ? 2.4 : (s.activity === 'jog' ? 1.8 : 1.0);
         const legSwing = isMoving ? Math.sin(t * speed) * 7 : 0;
 
-        // Legs
         ctx.strokeStyle = '#1f2937';
         ctx.lineWidth = 4;
         ctx.lineCap = 'round';
@@ -948,11 +929,9 @@
         ctx.lineTo(3 - legSwing, 0);
         ctx.stroke();
 
-        // Torso
         ctx.fillStyle = bodyColor;
         ctx.fillRect(-6, -28, 12, 17);
 
-        // Rim highlight
         ctx.strokeStyle = rimColor;
         ctx.lineWidth = 1.2;
         ctx.globalAlpha = s.isHero ? 0.9 : 0.45;
@@ -962,7 +941,6 @@
         ctx.stroke();
         ctx.globalAlpha = 1;
 
-        // Arms
         ctx.strokeStyle = bodyColor;
         ctx.lineWidth = 3.5;
         ctx.beginPath();
@@ -979,7 +957,6 @@
         }
         ctx.stroke();
 
-        // Head & Helmet
         ctx.fillStyle = '#d6a47d';
         ctx.beginPath();
         ctx.arc(0, -33, 4.8, 0, Math.PI * 2);
@@ -992,7 +969,6 @@
       }
       ctx.restore();
 
-      // Username tag for hero
       if (s.isHero && s.username) {
         ctx.save();
         ctx.font = '800 13px Segoe UI, sans-serif';
@@ -1026,7 +1002,6 @@
               spotlightPhase = 'salute';
               s.activity = 'salute';
               s.dir = 1;
-              phaseTimer = 0;
               openIDCard(s);
             } else {
               s.x += (dx / dist) * 6.2;
@@ -1071,22 +1046,18 @@
     function loop(time) {
       drawEnvironment(time);
       updateSoldiers();
-
       const sorted = [...indiaSoldiers, ...enemySoldiers].sort((a, b) => a.y - b.y);
       for (const s of sorted) drawSoldier(s, time);
-
       drawParticles();
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
 
-    // Search & Hero Sprint Trigger
     function triggerSearch(rawName) {
       let clean = rawName.trim();
       if (!clean) return;
       if (!clean.startsWith('@')) clean = '@' + clean;
 
-      // Reset previous hero
       if (spotlightTarget) {
         spotlightTarget.isHero = false;
         spotlightTarget.x = spotlightTarget.homeX;
@@ -1148,13 +1119,20 @@
       showToast('Screenshot lein aur @linebyrehan ko Story me tag karein!');
     });
 
-    // Admin Modal
+    // Password-Protected Admin Modal
     document.getElementById('openAdmin').addEventListener('click', () => {
-      document.getElementById('adminOverlay').classList.add('show');
+      const pass = prompt("Admin Password daalein:");
+      if (pass === ADMIN_PASSWORD) {
+        document.getElementById('adminOverlay').classList.add('show');
+      } else if (pass !== null) {
+        showToast("Galat Password!");
+      }
     });
+
     document.getElementById('closeAdmin').addEventListener('click', () => {
       document.getElementById('adminOverlay').classList.remove('show');
     });
+
     document.getElementById('bulkAddBtn').addEventListener('click', () => {
       const lines = document.getElementById('bulkInput').value.split('\n').map(l => l.trim()).filter(Boolean);
       let added = 0;
@@ -1176,7 +1154,6 @@
       showToast(`${added} naye Indian Soldiers jud gaye!`);
     });
 
-    // Optional live auto-spawn simulation for screen recording
     let simInterval = null;
     document.getElementById('autoSpawnToggle').addEventListener('change', e => {
       if (e.target.checked) {
